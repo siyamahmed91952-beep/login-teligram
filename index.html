@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telegram Auth</title>
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  background: #ffffff;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111111;
+}
+
+.card {
+  width: 100%;
+  max-width: 410px;
+  padding: 30px 25px;
+  background: #ffffff;
+  border: 1px solid #eeeeee;
+  border-radius: 22px;
+  box-shadow: 0 12px 45px rgba(0,0,0,.08);
+  animation: cardIn .65s ease;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+h2 {
+  text-align: center;
+  color: #111111;
+  font-size: 25px;
+  font-weight: 750;
+  margin: 5px 0 25px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 8px 0;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  background: #f7f7f7;
+  color: #111111;
+  font-size: 14px;
+  outline: none;
+  transition: .25s ease;
+}
+
+input::placeholder { color: #999999; }
+
+input:focus {
+  background: #ffffff;
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.07);
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  background: #111111;
+  color: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+button:hover {
+  background: #333333;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(0,0,0,.12);
+}
+
+button:active { transform: scale(.97); }
+button:disabled { background: #999999; cursor: not-allowed; }
+
+.social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #222222;
+  box-shadow: none;
+}
+
+.social-btn:hover { background: #f5f5f5; }
+.social-btn svg { width: 21px; height: 21px; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #888888;
+  font-size: 12px;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5e5e5;
+}
+
+.switch {
+  text-align: center;
+  margin-top: 22px;
+  color: #777777;
+  font-size: 13px;
+}
+
+.switch a {
+  color: #111111;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.switch a:hover { text-decoration: underline; }
+
+.msg {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 12px;
+  animation: fadeIn .3s ease;
+}
+
+.msg:empty { display: none; }
+.err { color: #d93636; }
+.ok { color: #16834a; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tip {
+  text-align: center;
+  font-size: 12px;
+  color: #888888;
+  margin-top: 8px;
+}
+
+.profile { text-align: center; }
+
+.profile img {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #111111;
+  padding: 3px;
+  animation: profileIn .6s ease;
+}
+
+@keyframes profileIn {
+  from { opacity: 0; transform: scale(.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.profile h3 { color: #111111; }
+.profile p { color: #777777; font-size: 13px; }
+
+.hidden { display: none !important; }
+
+@media(max-width:420px) {
+  body { padding: 15px; }
+  .card { padding: 25px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ============ Register ============ -->
+  <div id="registerBox">
+    <h2>Create Account</h2>
+
+    <input type="text"     id="regName"     placeholder="Full Name" />
+    <input type="email"    id="regEmail"    placeholder="Email" />
+    <input type="tel"      id="regPhone"    placeholder="Phone" />
+    <input type="password" id="regPassword" placeholder="Password" />
+    <input type="password" id="regConfirm"  placeholder="Confirm Password" />
+    <button onclick="register()">Create Account</button>
+    <div id="regMsg" class="msg"></div>
+
+    <div class="divider">or</div>
+
+    <button class="social-btn" onclick="continueWithTelegram()">
+      <svg viewBox="0 0 24 24" fill="#0088cc">
+        <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+      </svg>
+      Continue with Telegram
+    </button>
+
+    <div class="switch">
+      Already have an account? <a onclick="showLogin()">Login</a>
+    </div>
+  </div>
+
+  <!-- ============ Login ============ -->
+  <div id="loginBox" class="hidden">
+    <h2>Welcome Back</h2>
+
+    <input type="email"    id="loginEmail"    placeholder="Email" />
+    <input type="password" id="loginPassword" placeholder="Password" />
+    <button onclick="loginWithEmail()">Login</button>
+    <div id="loginMsg" class="msg"></div>
+
+    <div class="divider">or</div>
+
+    <button class="social-btn" onclick="continueWithTelegram()">
+      <svg viewBox="0 0 24 24" fill="#0088cc">
+        <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+      </svg>
+      Continue with Telegram
+    </button>
+
+    <div class="switch">
+      Don't have an account? <a onclick="showRegister()">Create Account</a>
+    </div>
+  </div>
+
+  <!-- ============ Telegram Username ============ -->
+  <div id="tgUsernameBox" class="hidden">
+    <h2>Telegram Login</h2>
+
+    <!-- Open Bot button FIRST -->
+    <button class="social-btn" onclick="openTelegramBot()">
+      <svg viewBox="0 0 24 24" fill="#0088cc">
+        <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+      </svg>
+      Open Bot in Telegram
+    </button>
+    <div class="tip">After Telegram opens, tap "START" to continue</div>
+
+    <div class="divider">then</div>
+
+    <input type="text" id="usernameInput" placeholder="Telegram username (e.g. rakib_dev)" />
+    <button id="sendOtpBtn" onclick="sendOtp()">Send OTP</button>
+    <div id="tgUsernameMsg" class="msg"></div>
+
+    <div class="switch">
+      <a onclick="showLogin()">← Back</a>
+    </div>
+  </div>
+
+  <!-- ============ OTP Verify ============ -->
+  <div id="otpBox" class="hidden">
+    <h2>Verify OTP</h2>
+    <input type="text" id="otpInput" maxlength="6" placeholder="● ● ● ● ● ●" style="text-align:center;letter-spacing:8px;font-size:20px;" />
+    <button onclick="verifyOtp()">Login</button>
+    <div id="otpMsg" class="msg"></div>
+    <div class="switch">
+      <a onclick="showLogin()">← Back</a>
+    </div>
+  </div>
+
+  <!-- ============ Profile ============ -->
+  <div id="profileBox" class="hidden">
+    <h2>Your Profile</h2>
+    <div class="profile">
+      <img id="profilePic" src="" alt="Profile" />
+      <h3 id="profileName"></h3>
+      <p id="profileUsername"></p>
+      <p id="profileId"></p>
+      <p id="profileRegInfo" style="font-size:13px;color:#999;"></p>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+</div>
+
+<script>
+/* ====== Bot config ====== */
+const BOT_TOKEN    = "8431177174:AAF7k_Y-EBplONG2-mfRfAhId8zPOeULWcc";
+const BOT_USERNAME = "opv3_otp_bot";
+
+const API = `https://api.telegram.org/bot${BOT_TOKEN}`;
+
+const DB_KEY = "tg_auth_users";
+function loadUsers() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; }
+  catch { return []; }
+}
+function saveUsers(users) { localStorage.setItem(DB_KEY, JSON.stringify(users)); }
+
+let usersMap  = {};
+let pendingOtp = {};
+let otpExpiry  = {};
+let currentUser = null;
+
+/* ============================================================
+   Open bot in Telegram
+   ============================================================ */
+function openTelegramBot() {
+  window.open(`https://t.me/${BOT_USERNAME}`, "_blank");
+}
+
+/* ============================================================
+   Email + Password login
+   ============================================================ */
+function loginWithEmail() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass  = document.getElementById("loginPassword").value;
+  const msg   = document.getElementById("loginMsg");
+  msg.className = "msg";
+
+  if (!email || !pass) {
+    msg.textContent = "⚠️ Enter email and password"; msg.classList.add("err"); return;
+  }
+
+  const users = loadUsers();
+  const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+  if (!user) {
+    msg.textContent = "❌ No account found with this email"; msg.classList.add("err"); return;
+  }
+  if (user.password !== pass) {
+    msg.textContent = "❌ Incorrect password"; msg.classList.add("err"); return;
+  }
+
+  showEmailProfile(user);
+}
+
+function showEmailProfile(user) {
+  document.getElementById("profileName").textContent = user.name;
+  document.getElementById("profileUsername").textContent = user.email;
+  document.getElementById("profileId").textContent = "📱 " + user.phone;
+
+  const tgInfo = user.telegramUsername
+    ? `✈️ Telegram: @${user.telegramUsername}`
+    : "ℹ️ No Telegram account linked";
+  document.getElementById("profileRegInfo").textContent = tgInfo;
+
+  const pic = user.photoUrl || "https://via.placeholder.com/110?text=" + encodeURIComponent(user.name.charAt(0).toUpperCase());
+  document.getElementById("profilePic").src = pic;
+
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("tgUsernameBox").classList.add("hidden");
+  document.getElementById("otpBox").classList.add("hidden");
+  document.getElementById("profileBox").classList.remove("hidden");
+}
+
+/* ============================================================
+   Continue with Telegram
+   ============================================================ */
+function continueWithTelegram() {
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("otpBox").classList.add("hidden");
+  document.getElementById("profileBox").classList.add("hidden");
+  document.getElementById("tgUsernameBox").classList.remove("hidden");
+}
+
+/* ============================================================
+   Registration
+   ============================================================ */
+function register() {
+  const name    = document.getElementById("regName").value.trim();
+  const email   = document.getElementById("regEmail").value.trim();
+  const phone   = document.getElementById("regPhone").value.trim();
+  const pass    = document.getElementById("regPassword").value;
+  const confirm = document.getElementById("regConfirm").value;
+  const msg     = document.getElementById("regMsg");
+  msg.className = "msg";
+
+  if (!name || !email || !phone || !pass || !confirm) {
+    msg.textContent = "⚠️ Please fill all fields"; msg.classList.add("err"); return;
+  }
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    msg.textContent = "⚠️ Enter a valid email"; msg.classList.add("err"); return;
+  }
+  if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s-]/g, ""))) {
+    msg.textContent = "⚠️ Enter a valid phone number"; msg.classList.add("err"); return;
+  }
+  if (pass.length < 6) {
+    msg.textContent = "⚠️ Password must be at least 6 characters"; msg.classList.add("err"); return;
+  }
+  if (pass !== confirm) {
+    msg.textContent = "⚠️ Passwords do not match"; msg.classList.add("err"); return;
+  }
+
+  const users = loadUsers();
+  if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+    msg.textContent = "❌ An account with this email already exists"; msg.classList.add("err"); return;
+  }
+
+  users.push({
+    name, email, phone, password: pass,
+    createdAt: Date.now(),
+    telegramUsername: null, telegramId: null, photoUrl: null
+  });
+  saveUsers(users);
+
+  msg.textContent = "✅ Account created! Please login";
+  msg.classList.add("ok");
+  setTimeout(showLogin, 900);
+}
+
+/* ============================================================
+   Fetch users from Telegram
+   ============================================================ */
+async function fetchUsersFromTelegram() {
+  const map = {};
+  let lastUpdateId = 0;
+  while (true) {
+    const res = await fetch(`${API}/getUpdates?offset=${lastUpdateId + 1}&limit=100`);
+    const data = await res.json();
+    if (!data.ok) { console.error(data); break; }
+    if (data.result.length === 0) break;
+    for (const upd of data.result) {
+      lastUpdateId = upd.update_id;
+      const msg = upd.message;
+      if (msg && msg.from && msg.from.username) {
+        const key = msg.from.username.toLowerCase();
+        map[key] = {
+          id: msg.from.id,
+          username: msg.from.username,
+          firstName: msg.from.first_name || "",
+          lastName: msg.from.last_name || ""
+        };
+      }
+    }
+    if (data.result.length < 100) break;
+  }
+  usersMap = map;
+  return map;
+}
+
+/* ============================================================
+   Send OTP (with copy button)
+   ============================================================ */
+async function sendOtp() {
+  const usernameInput = document.getElementById("usernameInput");
+  const msgBox = document.getElementById("tgUsernameMsg");
+  const btn = document.getElementById("sendOtpBtn");
+
+  const username = usernameInput.value.trim().replace("@", "").toLowerCase();
+  if (!username) {
+    msgBox.textContent = "⚠️ Please enter a username"; msgBox.className = "msg err"; return;
+  }
+
+  btn.disabled = true; btn.textContent = "Searching...";
+  msgBox.textContent = ""; msgBox.className = "msg";
+
+  await fetchUsersFromTelegram();
+  const tgUser = usersMap[username];
+  if (!tgUser) {
+    msgBox.textContent = "❌ Username not found. Please tap START in the bot first.";
+    msgBox.className = "msg err";
+    btn.disabled = false; btn.textContent = "Send OTP"; return;
+  }
+
+  const users = loadUsers();
+  const existing = users.find(u =>
+    u.telegramUsername && u.telegramUsername.toLowerCase() === username
+  );
+  if (existing) { existing.telegramId = tgUser.id; saveUsers(users); }
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  pendingOtp[username] = otp;
+  otpExpiry[username]  = Date.now() + 5 * 60 * 1000;
+
+  const sendRes = await fetch(`${API}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: tgUser.id,
+      text: `Your Login Otp: ${otp}\n\nTap "Copy OTP" below to copy it.`,
+      reply_markup: {
+        inline_keyboard: [[
+          { text: "📋 Copy OTP", copy_text: { text: otp } }
+        ]]
+      }
+    })
+  });
+  const sendData = await sendRes.json();
+
+  if (sendData.ok) {
+    msgBox.textContent = "✅ OTP sent to your Telegram";
+    msgBox.className = "msg ok";
+    currentUser = tgUser;
+    setTimeout(() => {
+      document.getElementById("tgUsernameBox").classList.add("hidden");
+      document.getElementById("otpBox").classList.remove("hidden");
+    }, 700);
+  } else {
+    msgBox.textContent = "❌ Failed to send OTP: " + (sendData.description || "Unknown error");
+    msgBox.className = "msg err";
+    btn.disabled = false; btn.textContent = "Send OTP";
+  }
+}
+
+/* ============================================================
+   Verify OTP
+   ============================================================ */
+async function verifyOtp() {
+  const entered = document.getElementById("otpInput").value.trim();
+  const msgBox = document.getElementById("otpMsg");
+
+  if (!currentUser) {
+    msgBox.textContent = "⚠️ Please request an OTP first";
+    msgBox.className = "msg err"; return;
+  }
+
+  const key = currentUser.username.toLowerCase();
+  const stored = pendingOtp[key];
+  const expiry = otpExpiry[key];
+
+  if (!stored) { msgBox.textContent = "❌ OTP not found"; msgBox.className = "msg err"; return; }
+  if (Date.now() > expiry) { msgBox.textContent = "⏰ OTP expired"; msgBox.className = "msg err"; return; }
+  if (entered !== stored) { msgBox.textContent = "❌ Incorrect OTP"; msgBox.className = "msg err"; return; }
+
+  delete pendingOtp[key];
+  delete otpExpiry[key];
+
+  const users = loadUsers();
+  let regUser = users.find(u =>
+    u.telegramUsername && u.telegramUsername.toLowerCase() === key
+  );
+  if (regUser) { regUser.telegramId = currentUser.id; saveUsers(users); }
+
+  document.getElementById("otpBox").classList.add("hidden");
+  await showTelegramProfile(currentUser, regUser ? `📧 ${regUser.email} • 📱 ${regUser.phone}` : "ℹ️ No linked website account");
+}
+
+async function showTelegramProfile(user, regInfo) {
+  document.getElementById("profileName").textContent =
+    (user.firstName + " " + (user.lastName || "")).trim() || user.username;
+  document.getElementById("profileUsername").textContent = "@" + (user.username || "");
+  document.getElementById("profileId").textContent = "Telegram ID: " + user.id;
+  document.getElementById("profileRegInfo").textContent = regInfo || "";
+
+  const pic = await getProfilePhotoUrl(user.id);
+  document.getElementById("profilePic").src = pic;
+
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("tgUsernameBox").classList.add("hidden");
+  document.getElementById("otpBox").classList.add("hidden");
+  document.getElementById("profileBox").classList.remove("hidden");
+}
+
+async function getProfilePhotoUrl(userId) {
+  try {
+    const res = await fetch(`${API}/getUserProfilePhotos?user_id=${userId}&limit=1`);
+    const data = await res.json();
+    if (data.ok && data.result.total_count > 0) {
+      const fileId = data.result.photos[0][0].file_id;
+      const fileRes = await fetch(`${API}/getFile?file_id=${fileId}`);
+      const fileData = await fileRes.json();
+      if (fileData.ok) return `https://api.telegram.org/file/bot${BOT_TOKEN}/${fileData.result.file_path}`;
+    }
+  } catch (e) { console.error(e); }
+  return "https://via.placeholder.com/110?text=No+Photo";
+}
+
+/* ============================================================
+   Screen switching
+   ============================================================ */
+function showLogin() {
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("tgUsernameBox").classList.add("hidden");
+  document.getElementById("otpBox").classList.add("hidden");
+  document.getElementById("profileBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("loginMsg").textContent = "";
+}
+function showRegister() {
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("tgUsernameBox").classList.add("hidden");
+  document.getElementById("otpBox").classList.add("hidden");
+  document.getElementById("profileBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+}
+function logout() {
+  currentUser = null;
+  document.getElementById("profileBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("loginEmail").value = "";
+  document.getElementById("loginPassword").value = "";
+  document.getElementById("usernameInput").value = "";
+  document.getElementById("otpInput").value = "";
+  document.getElementById("loginMsg").textContent = "";
+  document.getElementById("tgUsernameMsg").textContent = "";
+  document.getElementById("otpMsg").textContent = "";
+  document.getElementById("sendOtpBtn").disabled = false;
+  document.getElementById("sendOtpBtn").textContent = "Send OTP";
+}
+</script>
+
+</body>
+</html>
